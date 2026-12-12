@@ -102,12 +102,20 @@
     }
   }
 
+  // Leyenda en bloques: 1 °C por bloque (0,5 °C en anomalía), con números cada 5 °C (cada 1 °C en anomalía)
   function drawLegend() {
-    const stops = [0, 0.2, 0.4, 0.6, 0.8, 1];
-    const [lo, hi, colors] = isAnom()
-      ? [`−${A_MAX}°`, `+${A_MAX} °C`, stops.map((f) => colorAnom(-A_MAX + f * 2 * A_MAX))]
-      : [`${T_MIN}°`, `${T_MAX} °C`, stops.map((f) => colorTemp(T_MIN + f * (T_MAX - T_MIN)))];
-    $("legend").innerHTML = `<span>${lo}</span><span class="bar" style="background:linear-gradient(90deg,${colors.join(",")})"></span><span>${hi}</span>`;
+    const [lo, hi, step, every] = isAnom() ? [-A_MAX, A_MAX, 0.5, 1] : [T_MIN, T_MAX, 1, 5];
+    const n = Math.round((hi - lo) / step);
+    let blocks = "", ticks = "";
+    for (let i = 0; i < n; i++) {
+      const v0 = lo + i * step;
+      blocks += `<span style="background:${color(v0 + step / 2)}" title="${fmt(v0)} a ${fmt(v0 + step)} °C"></span>`;
+    }
+    for (let v = lo; v <= hi + 1e-9; v += every) {
+      const x = ((v - lo) / (hi - lo)) * 100;
+      ticks += `<span style="left:${x}%">${isAnom() ? fmt(v) : v}</span>`;
+    }
+    $("legend").innerHTML = `<div class="blocks">${blocks}</div><div class="ticks">${ticks}</div><div class="unit">°C</div>`;
   }
 
   function drawMap(sensors, staleH) {
