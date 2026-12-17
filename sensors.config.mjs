@@ -24,10 +24,19 @@ export default {
   // (cerca de la costa), para que las boyas de deriva lejanas no lo distorsionen.
   zoneAverageMinLon: -76,
 
-  // Modo "Anomalía" en la página. Déjalo en false hasta que exista la climatología;
-  // para activarlo: pon true, sube climatology/mur_2003_2025.json (y si quieres
-  // climatology/insitu_2003_2025.json) y vuelve a publicar.
-  anomalyEnabled: false,
+  // Modo "Anomalía" en la página (selector Temperatura | Anomalía).
+  anomalyEnabled: true,
+  // Climatología de referencia para la anomalía:
+  //   "oisst" = climatología mensual OISST v2.1 1982–2025, solo meses neutros (sin El Niño ni La Niña)
+  //   "mur"   = climatología MUR 2003–2025 (+ sesgo in situ), cuando se haya calculado
+  anomalyReference: "oisst",
+
+  // ── Climatología OISST (años neutros) ───────────────────────────────────
+  // Se genera UNA vez desde el NetCDF con scripts/convert-oisst-climatology.py.
+  // Grilla 0,25° en 17–56°S, 66–85°W (al oeste de 85°W no hay anomalía).
+  oisst: {
+    file: "climatology/oisst_neutros_1982_2025.json",
+  },
 
   // Horas de historia para las líneas de tendencia.
   historyHours: 72,

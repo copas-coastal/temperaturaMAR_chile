@@ -78,6 +78,13 @@ Fuentes: Argo, ERDDAP Ifremer `ArgoFloats`; GDP, ERDDAP AOML `drifter_6hour_qc` 
 
 `notebooks/climatologia_tsm_chile.ipynb` hace lo mismo que los dos workflows de climatología (MUR + Argo + GDP + salinidad) en Python, guarda `climatology/mur_2003_2025.json` y `climatology/insitu_2003_2025.json` con el mismo formato, y dibuja un mapa de revisión (`climatology/revision_climatologia.png`). Las descargas quedan en `climatology/cache/` (no se sube a GitHub), así que se puede cortar y retomar. Requiere numpy, requests y matplotlib.
 
-## Activar el modo Anomalía
+## Modo Anomalía (climatología OISST, años neutros)
 
-Está desactivado por ahora. Cuando estén los archivos de `climatology/`, pon `anomalyEnabled: true` en `sensors.config.mjs`, súbelos y vuelve a publicar: aparece el selector Temperatura | Anomalía.
+El selector Temperatura | Anomalía está activado (`anomalyEnabled: true`) y usa por defecto la **climatología mensual OISST v2.1 1982–2025 calculada solo con meses neutros según RONI** (sin El Niño ni La Niña), grilla de 0,25° en 17–56°S, 66–85°W (`anomalyReference: "oisst"` en `sensors.config.mjs`).
+
+- `climatology/oisst_neutros_1982_2025.json` se genera una vez desde el NetCDF con
+  `python scripts/convert-oisst-climatology.py climatologia_mensual_OISST_neutros_Chile_1982_2025.nc` (requiere numpy y netCDF4).
+- En cada celda se ajusta media + 3 armónicos a las 12 medias mensuales (con corrección por promediar un mes), para que la climatología cambie suavemente día a día. El ajuste reproduce las medias mensuales con un error típico de 0,05 °C (máx. ~0,14 °C).
+- Anomalía = medición in situ − climatología de la celda de océano más cercana, para la fecha de la medición. No se aplica el sesgo in situ (es solo para MUR).
+- Sin anomalía: plataformas al oeste de ~85°W y las estaciones de Puerto Edén y Puerto Natales (fiordos sin celda OISST cercana).
+- Para volver a la climatología MUR cuando esté calculada: `anomalyReference: "mur"`.
