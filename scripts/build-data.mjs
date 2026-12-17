@@ -30,12 +30,21 @@ if (data.failed?.length) {
   data.sensors = data.sensors.map((s, i) => ({ ...s, id: `s${i + 1}` }));
 }
 delete data.failed;
-// Anomalías (solo si están activadas en sensors.config.mjs y ya existe la climatología MUR)
+// Anomalías (solo si están activadas en sensors.config.mjs y existe la climatología elegida)
+const readJson = async (f) => JSON.parse(await readFile(new URL(`../${f}`, import.meta.url), "utf8"));
 if (!sensors.anomalyEnabled) console.log("Anomalías: desactivadas (anomalyEnabled: false)");
-else try {
-  const clim = JSON.parse(await readFile(new URL(`../${sensors.climatology.file}`, import.meta.url), "utf8"));
+else if ((sensors.anomalyReference || "mur") === "oisst") {
+  try {
+    const clim = await readJson(sensors.oisst.file);
+    applyAnomalies(data, clim, null); // OISST ya es una grilla de 0,25°: sin sesgo in situ
+    console.log(`Anomalías: climatología ${clim.shortName} ${clim.startYear}–${clim.endYear}`);
+  } catch (e) {
+    console.log(`Anomalías: no se pudo leer ${sensors.oisst.file} (${e.message})`);
+  }
+} else try {
+  const clim = await readJson(sensors.climatology.file);
   let insitu = null;
-  try { insitu = JSON.parse(await readFile(new URL(`../${sensors.insitu.file}`, import.meta.url), "utf8")); } catch {}
+  try { insitu = await readJson(sensors.insitu.file); } catch {}
   applyAnomalies(data, clim, insitu);
   console.log(`Anomalías: climatología MUR ${clim.startYear}–${clim.endYear}${insitu ? " + sesgo in situ (Argo + GDP)" : ""}`);
 } catch {
