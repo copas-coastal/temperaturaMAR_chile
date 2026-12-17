@@ -1,5 +1,5 @@
 // COPAS TSM Chile – página. Lee data/sst.json y dibuja resumen por macrozona, mapa y lista.
-// Modo "Temperatura" o "Anomalía" (respecto de la climatología MUR 2003–2025).
+// Modo "Temperatura" o "Anomalía" (respecto de la climatología indicada en data.climatology).
 // Lista agrupada por fuente o por macrozona.
 (() => {
   const API = "data/sst.json"; // generado por la GitHub Action
@@ -20,6 +20,8 @@
   // El modo Anomalía solo aparece si está activado (anomalyEnabled en sensors.config.mjs) y hay climatología
   const anomOn = () => !!lastData?.features?.anomaly && !!lastData?.climatology;
   const isAnom = () => mode === "anom" && anomOn();
+  // "(aprox.)" solo tiene sentido cuando hay sitios con climatología propia y otros con grilla
+  const approx = (s) => s.anomRef === "grid" && !lastData?.climatology?.gridOnly;
 
   // ── escalas de color ──
   const tempStops = [[0, [49, 54, 149]], [0.2, [37, 99, 175]], [0.4, [20, 150, 170]], [0.6, [120, 190, 90]], [0.8, [234, 179, 8]], [1, [200, 50, 40]]];
@@ -136,7 +138,7 @@
       const popup = document.createElement("div");
       const b = document.createElement("b"); b.textContent = s.name;
       const lines = [`${s.latest.v.toFixed(1)} °C · ${ago(s.latest.t)}`, localTime(s.latest.t)];
-      if (Number.isFinite(s.latest.a)) lines.push(`Anomalía ${(s.latest.a > 0 ? "+" : "") + s.latest.a.toFixed(1)} °C${s.anomRef === "grid" ? " (aprox.)" : ""}`);
+      if (Number.isFinite(s.latest.a)) lines.push(`Anomalía ${(s.latest.a > 0 ? "+" : "") + s.latest.a.toFixed(1)} °C${approx(s) ? " (aprox.)" : ""}`);
       if (showCoords(s)) lines.push(`Posición: ${coord(s.lat, s.lon)}`);
       popup.append(b);
       for (const l of [...lines, s.source]) popup.append(document.createElement("br"), l);
@@ -232,7 +234,7 @@
     if (s.latest) {
       const stale = isStale(s, staleH);
       const extra = [];
-      if (isAnom()) extra.push(has(s.latest) ? `${s.latest.v.toFixed(1)} °C${s.anomRef === "grid" ? " · anomalía aprox." : ""}` : "sin climatología");
+      if (isAnom()) extra.push(has(s.latest) ? `${s.latest.v.toFixed(1)} °C${approx(s) ? " · anomalía aprox." : ""}` : "sin climatología");
       if (has(s.latest)) {
         pill.textContent = fmt(val(s.latest));
         pill.style.background = color(val(s.latest));
@@ -343,8 +345,9 @@
     $("lbl").textContent = isAnom() ? "Anomalía media por macrozona" : "Promedio por macrozona";
     $("zonenote").textContent = `Promedio de los sensores con lectura reciente al este de ${Math.abs(minLon)}°W (cerca de la costa). Toca una zona para verla en el mapa.`;
     $("climnote").hidden = !isAnom();
-    if (isAnom()) $("climnote").textContent =
-      `Anomalía respecto de la climatología MUR ${d.climatology.period}. Plataformas móviles: anomalía aproximada (grilla 0,25°).`;
+    if (isAnom()) $("climnote").textContent = d.climatology.gridOnly
+      ? `Anomalía = última medición − climatología ${d.climatology.name} ${d.climatology.period} para esa fecha (celda de 0,25° más cercana). En bahías y fiordos la diferencia incluye efectos locales que la grilla no resuelve.`
+      : `Anomalía respecto de la climatología ${d.climatology.name} ${d.climatology.period}. Plataformas móviles: anomalía aproximada (grilla 0,25°).`;
     $("updated").textContent = `Actualizado ${localTime(d.generatedAt)} (hora de Chile)`;
     $("count").textContent = `${recent.length} de ${d.sensors.length} sensores reportando`;
     const errs = d.errors || [];
@@ -360,7 +363,7 @@
       b.setAttribute("aria-pressed", b.dataset.mode === (isAnom() ? "anom" : "temp"));
       if (b.dataset.mode === "anom") {
         b.disabled = !avail;
-        b.title = avail ? "" : "La climatología MUR aún no se ha calculado";
+        b.title = avail ? "" : "La climatología aún no está disponible";
       }
     }
     for (const b of document.querySelectorAll(".groupby button")) b.setAttribute("aria-pressed", b.dataset.group === groupBy);
